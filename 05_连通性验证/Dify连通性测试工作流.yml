@@ -1,0 +1,421 @@
+app:
+  description: '验证 Dify 能否读写飞书多维表格：取 token → 读员工档案 → 写测试记录 → 删除测试记录。演示数据。'
+  icon: 🔌
+  icon_background: '#E0F2FE'
+  mode: workflow
+  name: 飞书多维表格连通性测试
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: 飞书应用 App ID
+    id: 7a1f0c52-1b1e-4f7e-9c11-000000000001
+    name: FEISHU_APP_ID
+    selector:
+    - env
+    - FEISHU_APP_ID
+    value: ''
+    value_type: string
+  - description: 飞书应用 App Secret（密钥，导入后在 Dify 里填写）
+    id: 7a1f0c52-1b1e-4f7e-9c11-000000000002
+    name: FEISHU_APP_SECRET
+    selector:
+    - env
+    - FEISHU_APP_SECRET
+    value: ''
+    value_type: secret
+  - description: 多维表格 URL 中 /base/ 后面那一段
+    id: 7a1f0c52-1b1e-4f7e-9c11-000000000003
+    name: BITABLE_APP_TOKEN
+    selector:
+    - env
+    - BITABLE_APP_TOKEN
+    value: ''
+    value_type: string
+  - description: “员工档案”表的 table_id（URL 中 table= 后面那一段）
+    id: 7a1f0c52-1b1e-4f7e-9c11-000000000004
+    name: BITABLE_TABLE_ID
+    selector:
+    - env
+    - BITABLE_TABLE_ID
+    value: ''
+    value_type: string
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    edges:
+    - data: {isInIteration: false, isInLoop: false, sourceType: start, targetType: http-request}
+      id: e1
+      source: start_node
+      sourceHandle: source
+      target: http_token
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: http-request, targetType: code}
+      id: e2
+      source: http_token
+      sourceHandle: source
+      target: code_token
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: code, targetType: http-request}
+      id: e3
+      source: code_token
+      sourceHandle: source
+      target: http_read
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: http-request, targetType: http-request}
+      id: e4
+      source: http_read
+      sourceHandle: source
+      target: http_write
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: http-request, targetType: code}
+      id: e5
+      source: http_write
+      sourceHandle: source
+      target: code_rid
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: code, targetType: http-request}
+      id: e6
+      source: code_rid
+      sourceHandle: source
+      target: http_delete
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: http-request, targetType: code}
+      id: e7
+      source: http_delete
+      sourceHandle: source
+      target: code_summary
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data: {isInIteration: false, isInLoop: false, sourceType: code, targetType: end}
+      id: e8
+      source: code_summary
+      sourceHandle: source
+      target: end_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: 开始
+        type: start
+        variables: []
+      height: 54
+      id: start_node
+      position: {x: 30, y: 250}
+      positionAbsolute: {x: 30, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 用 App ID 和 App Secret 换取 tenant_access_token
+        title: 1 获取 token
+        type: http-request
+        method: post
+        url: https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal
+        authorization:
+          type: no-auth
+          config: null
+        headers: ''
+        params: ''
+        body:
+          type: json
+          data:
+          - key: ''
+            type: text
+            value: '{"app_id": "{{#env.FEISHU_APP_ID#}}", "app_secret": "{{#env.FEISHU_APP_SECRET#}}"}'
+        timeout: {connect: 10, read: 30, write: 30}
+        retry_config: {enabled: false, max_retries: 1, retry_interval: 1000}
+        selected: false
+      height: 110
+      id: http_token
+      position: {x: 330, y: 250}
+      positionAbsolute: {x: 330, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 从返回结果中取出 token
+        title: 2 解析 token
+        type: code
+        code_language: python3
+        code: |
+          import json
+
+
+          def main(body: str) -> dict:
+              try:
+                  d = json.loads(body)
+              except Exception:
+                  return {"token": "", "result": "✗ 获取 token：返回内容不是 JSON：" + body[:200]}
+              if d.get("code") == 0:
+                  return {"token": d.get("tenant_access_token", ""), "result": "✓ 获取 token"}
+              return {"token": "", "result": f"✗ 获取 token：code={d.get('code')} msg={d.get('msg')}"}
+        variables:
+        - variable: body
+          value_selector: [http_token, body]
+        outputs:
+          token: {type: string, children: null}
+          result: {type: string, children: null}
+        selected: false
+      height: 54
+      id: code_token
+      position: {x: 630, y: 250}
+      positionAbsolute: {x: 630, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 读取员工档案表的前 3 条记录
+        title: 3 读取记录
+        type: http-request
+        method: post
+        url: https://open.feishu.cn/open-apis/bitable/v1/apps/{{#env.BITABLE_APP_TOKEN#}}/tables/{{#env.BITABLE_TABLE_ID#}}/records/search
+        authorization:
+          type: no-auth
+          config: null
+        headers: 'Authorization:Bearer {{#code_token.token#}}'
+        params: 'page_size:3'
+        body:
+          type: json
+          data:
+          - key: ''
+            type: text
+            value: '{}'
+        timeout: {connect: 10, read: 30, write: 30}
+        retry_config: {enabled: false, max_retries: 1, retry_interval: 1000}
+        selected: false
+      height: 110
+      id: http_read
+      position: {x: 930, y: 250}
+      positionAbsolute: {x: 930, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 写入一条工号为 TEST-Dify连通性 的测试记录
+        title: 4 写入测试记录
+        type: http-request
+        method: post
+        url: https://open.feishu.cn/open-apis/bitable/v1/apps/{{#env.BITABLE_APP_TOKEN#}}/tables/{{#env.BITABLE_TABLE_ID#}}/records
+        authorization:
+          type: no-auth
+          config: null
+        headers: 'Authorization:Bearer {{#code_token.token#}}'
+        params: ''
+        body:
+          type: json
+          data:
+          - key: ''
+            type: text
+            value: '{"fields": {"工号": "TEST-Dify连通性", "数据标记": "Dify 连通性测试，可删除"}}'
+        timeout: {connect: 10, read: 30, write: 30}
+        retry_config: {enabled: false, max_retries: 1, retry_interval: 1000}
+        selected: false
+      height: 110
+      id: http_write
+      position: {x: 1230, y: 250}
+      positionAbsolute: {x: 1230, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 取出新记录的 record_id，供删除使用
+        title: 5 取 record_id
+        type: code
+        code_language: python3
+        code: |
+          import json
+
+
+          def main(body: str) -> dict:
+              try:
+                  d = json.loads(body)
+              except Exception:
+                  return {"record_id": "NONE"}
+              rid = ((d.get("data") or {}).get("record") or {}).get("record_id")
+              return {"record_id": rid or "NONE"}
+        variables:
+        - variable: body
+          value_selector: [http_write, body]
+        outputs:
+          record_id: {type: string, children: null}
+        selected: false
+      height: 54
+      id: code_rid
+      position: {x: 1530, y: 250}
+      positionAbsolute: {x: 1530, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 删除刚写入的测试记录
+        title: 6 删除测试记录
+        type: http-request
+        method: delete
+        url: https://open.feishu.cn/open-apis/bitable/v1/apps/{{#env.BITABLE_APP_TOKEN#}}/tables/{{#env.BITABLE_TABLE_ID#}}/records/{{#code_rid.record_id#}}
+        authorization:
+          type: no-auth
+          config: null
+        headers: 'Authorization:Bearer {{#code_token.token#}}'
+        params: ''
+        body:
+          type: none
+          data: []
+        timeout: {connect: 10, read: 30, write: 30}
+        retry_config: {enabled: false, max_retries: 1, retry_interval: 1000}
+        selected: false
+      height: 110
+      id: http_delete
+      position: {x: 1830, y: 250}
+      positionAbsolute: {x: 1830, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 汇总每一步的结果
+        title: 7 汇总结论
+        type: code
+        code_language: python3
+        code: |
+          import json
+
+          HINTS = {
+              10003: "检查 FEISHU_APP_ID",
+              10014: "App Secret 不正确",
+              99991663: "token 无效",
+              99991672: "应用缺少多维表格权限，或开通后没有发布新版本",
+              91402: "BITABLE_APP_TOKEN 不对（知识库里的表格 URL 不是 app_token）",
+              91403: "表格没有添加这个应用，或应用没有编辑权限",
+              1254045: "字段名不存在：检查表格是否有“工号”“数据标记”两列",
+              1254302: "应用对这张表没有编辑权限",
+          }
+
+
+          def plain(v) -> str:
+              # 多维表格的文本字段返回 [{"text": ..., "type": "text"}]，这里拼成纯文本
+              if isinstance(v, list):
+                  return "".join(x.get("text", "") if isinstance(x, dict) else str(x) for x in v)
+              return str(v)
+
+
+          def check(name: str, body: str) -> tuple[bool, str]:
+              try:
+                  d = json.loads(body)
+              except Exception:
+                  return False, f"✗ {name}：返回内容不是 JSON：{body[:120]}"
+              code = d.get("code")
+              if code == 0:
+                  return True, f"✓ {name}"
+              hint = HINTS.get(code, "")
+              return False, f"✗ {name}：code={code} msg={d.get('msg')} {('→ ' + hint) if hint else ''}"
+
+
+          def main(token_result: str, read_body: str, write_body: str, delete_body: str) -> dict:
+              lines = [token_result]
+              ok_all = token_result.startswith("✓")
+              for name, body in (("读取记录", read_body), ("写入测试记录", write_body), ("删除测试记录", delete_body)):
+                  ok, line = check(name, body)
+                  ok_all = ok_all and ok
+                  lines.append(line)
+              try:
+                  items = (json.loads(read_body).get("data") or {}).get("items") or []
+                  ids = [plain(i.get("fields", {}).get("工号", "?")) for i in items]
+                  if ids:
+                      lines.append("读到的工号：" + "、".join(ids))
+              except Exception:
+                  pass
+              lines.append("结论：" + ("全部通过，Dify 可以读写多维表格" if ok_all else "未通过，按上面的提示排查"))
+              return {"summary": "\n".join(lines), "passed": "是" if ok_all else "否"}
+        variables:
+        - variable: token_result
+          value_selector: [code_token, result]
+        - variable: read_body
+          value_selector: [http_read, body]
+        - variable: write_body
+          value_selector: [http_write, body]
+        - variable: delete_body
+          value_selector: [http_delete, body]
+        outputs:
+          summary: {type: string, children: null}
+          passed: {type: string, children: null}
+        selected: false
+      height: 54
+      id: code_summary
+      position: {x: 2130, y: 250}
+      positionAbsolute: {x: 2130, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        outputs:
+        - value_selector: [code_summary, summary]
+          value_type: string
+          variable: summary
+        - value_selector: [code_summary, passed]
+          value_type: string
+          variable: passed
+        selected: false
+        title: 结束
+        type: end
+      height: 90
+      id: end_node
+      position: {x: 2430, y: 250}
+      positionAbsolute: {x: 2430, y: 250}
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.5
