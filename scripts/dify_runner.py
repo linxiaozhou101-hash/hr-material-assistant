@@ -53,6 +53,18 @@ with app.app_context():
             sys.exit(1)
         app_id = result.app_id
 
+    if req.get("publish"):
+        # 与 Dify 控制台“发布”按钮相同：把草稿发布为新版本，并让应用指向它
+        from core.db.session_factory import session_factory
+        from services.workflow_service import WorkflowService
+        with session_factory.get_session_maker().begin() as ps:
+            app_row = ps.get(App, app_id)
+            account = ps.get(Account, account_id)
+            wf = WorkflowService().publish_workflow(session=ps, app_model=app_row, account=account,
+                                                    marked_name=req.get("publish_name", ""))
+            app_row.workflow_id = wf.id
+        print(f"已发布：版本 {wf.version}")
+
     answers, dislikes = [], []
     if req.get("dislikes"):
         with db.engine.connect() as c:

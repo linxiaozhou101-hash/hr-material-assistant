@@ -53,7 +53,7 @@ def main():
     tables = {x["name"]: x["table_id"] for x in
               fs.call("GET", f"/bitable/v1/apps/{app}/tables?page_size=100", token)["data"]["items"]}
     req_body = search(token, app, tables["材料要求"], page_size=100)
-    ctx_main, pick_main, plan_main = load(nodes.CODE_CONTEXT), load(nodes.CODE_PICK), load(nodes.CODE_PLAN_SUBMIT)
+    ctx_main, pick_main, intent_main = load(nodes.CODE_CONTEXT), load(nodes.CODE_PICK), load(nodes.CODE_INTENT)
 
     with (ROOT / "04_评测/状态查询期望结果.csv").open(encoding="utf-8-sig") as f:
         expected = list(csv.DictReader(f))
@@ -80,10 +80,10 @@ def main():
              ("D26010", "帮我起草补交说明"), ("D26017", "帮我起草离职证明的说明")]
     for emp, q in cases:
         c = ctxs[emp]
-        p = pick_main(q, c["items"], c["etype"], c["hr"])
+        p = pick_main(q, c["items"], c["etype"], c["hr"], "", "", "")
         print(f"  {emp}「{q}」→ ok={p['ok']} 类别={p['category'] or '-'} {p['message']}")
         if p["ok"] == "是":
-            plan = plan_main("确认提交", emp, p["category"], "已上传……（测试草稿）", c["items"])
+            plan = intent_main("确认提交", emp, p["category"], "我提交的……（测试草稿）", "1", c["items"])
             b = json.loads(plan["body"])["records"][0]
             print(f"      确认提交 → {plan['op']} 第 {plan['rnd']} 轮 "
                   f"{'record_id=' + b['record_id'] if 'record_id' in b else '新记录'}")

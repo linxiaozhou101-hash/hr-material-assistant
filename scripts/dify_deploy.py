@@ -10,6 +10,7 @@
   python3 scripts/dify_deploy.py --test         # 导入后跑内置的测试对话（会写入飞书，见 TEST_CONVERSATIONS）
   python3 scripts/dify_deploy.py --run-only D26003 "我还缺什么材料？" "帮我起草离职证明的补交说明"
   python3 scripts/dify_deploy.py --alt          # 导入备选模型版本（应用名带“备选模型”），用于模型对比
+  python3 scripts/dify_deploy.py --publish      # 导入后发布，让网页入口与草稿是同一版本
 """
 
 from __future__ import annotations
@@ -72,6 +73,7 @@ def main():
         payload["conversations"] = [{"emp_id": sys.argv[i + 1], "turns": sys.argv[i + 2:]}]
     else:
         payload["yaml"] = build_chatflow.render(env_values(), alt=alt)
+        payload["publish"] = "--publish" in sys.argv
         if "--test" in sys.argv:
             payload["conversations"] = TEST_CONVERSATIONS
     sys.exit(run_in_container(payload)[0])
