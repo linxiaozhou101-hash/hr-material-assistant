@@ -771,13 +771,11 @@ workflow:
         desc: ''
         selected: false
       id: start
-      position:
-        x: 30
-        y: 300
-      positionAbsolute:
-        x: 30
-        y: 300
-      height: 90
+      position: &id001
+        x: 0
+        y: 0
+      positionAbsolute: *id001
+      height: 109
       width: 244
       selected: false
       sourcePosition: right
@@ -810,13 +808,11 @@ workflow:
           retry_interval: 1000
         selected: false
       id: http_token
-      position:
-        x: 330
-        y: 300
-      positionAbsolute:
-        x: 330
-        y: 300
-      height: 110
+      position: &id002
+        x: 300
+        y: 0
+      positionAbsolute: *id002
+      height: 168
       width: 244
       selected: false
       sourcePosition: right
@@ -871,13 +867,11 @@ workflow:
             children: null
         selected: false
       id: code_token
-      position:
-        x: 630
-        y: 300
-      positionAbsolute:
-        x: 630
-        y: 300
-      height: 54
+      position: &id003
+        x: 600
+        y: 0
+      positionAbsolute: *id003
+      height: 80
       width: 244
       selected: false
       sourcePosition: right
@@ -901,13 +895,11 @@ workflow:
         desc: ''
         selected: false
       id: if_token
-      position:
-        x: 930
-        y: 300
-      positionAbsolute:
-        x: 930
-        y: 300
-      height: 126
+      position: &id004
+        x: 900
+        y: 0
+      positionAbsolute: *id004
+      height: 124
       width: 244
       selected: false
       sourcePosition: right
@@ -921,12 +913,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_token_fail
-      position:
-        x: 1230
-        y: 520
-      positionAbsolute:
-        x: 1230
-        y: 520
+      position: &id005
+        x: 1200
+        y: 247
+      positionAbsolute: *id005
       height: 105
       width: 244
       selected: false
@@ -960,13 +950,11 @@ workflow:
           retry_interval: 1000
         selected: false
       id: http_emp
-      position:
-        x: 1230
-        y: 300
-      positionAbsolute:
-        x: 1230
-        y: 300
-      height: 110
+      position: &id006
+        x: 1200
+        y: 0
+      positionAbsolute: *id006
+      height: 207
       width: 244
       selected: false
       sourcePosition: right
@@ -999,13 +987,11 @@ workflow:
           retry_interval: 1000
         selected: false
       id: http_req
-      position:
-        x: 1530
-        y: 300
-      positionAbsolute:
-        x: 1530
-        y: 300
-      height: 110
+      position: &id007
+        x: 1500
+        y: 0
+      positionAbsolute: *id007
+      height: 207
       width: 244
       selected: false
       sourcePosition: right
@@ -1038,13 +1024,11 @@ workflow:
           retry_interval: 1000
         selected: false
       id: http_rec
-      position:
-        x: 1830
-        y: 300
-      positionAbsolute:
-        x: 1830
-        y: 300
-      height: 110
+      position: &id008
+        x: 1800
+        y: 0
+      positionAbsolute: *id008
+      height: 191
       width: 244
       selected: false
       sourcePosition: right
@@ -1342,13 +1326,11 @@ workflow:
             children: null
         selected: false
       id: code_ctx
-      position:
-        x: 2130
-        y: 300
-      positionAbsolute:
-        x: 2130
-        y: 300
-      height: 54
+      position: &id009
+        x: 2100
+        y: 0
+      positionAbsolute: *id009
+      height: 112
       width: 244
       selected: false
       sourcePosition: right
@@ -1372,13 +1354,11 @@ workflow:
         desc: ''
         selected: false
       id: if_found
-      position:
-        x: 2430
-        y: 300
-      positionAbsolute:
-        x: 2430
-        y: 300
-      height: 126
+      position: &id010
+        x: 2400
+        y: 0
+      positionAbsolute: *id010
+      height: 124
       width: 244
       selected: false
       sourcePosition: right
@@ -1392,12 +1372,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_not_found
-      position:
-        x: 2730
-        y: 520
-      positionAbsolute:
-        x: 2730
-        y: 520
+      position: &id011
+        x: 2700
+        y: 190
+      positionAbsolute: *id011
       height: 105
       width: 244
       selected: false
@@ -1414,26 +1392,24 @@ workflow:
           conditions:
           - id: if_feedback_c0
             varType: string
-            variable_selector: &id001
+            variable_selector: &id012
             - sys
             - query
             comparison_operator: start with
             value: 反馈：
           - id: if_feedback_c1
             varType: string
-            variable_selector: *id001
+            variable_selector: *id012
             comparison_operator: start with
             value: '反馈:'
         desc: ''
         selected: false
       id: if_feedback
-      position:
-        x: 2730
-        y: 300
-      positionAbsolute:
-        x: 2730
-        y: 300
-      height: 126
+      position: &id013
+        x: 2700
+        y: 0
+      positionAbsolute: *id013
+      height: 150
       width: 244
       selected: false
       sourcePosition: right
@@ -1503,13 +1479,11 @@ workflow:
             children: null
         selected: false
       id: code_fb
-      position:
-        x: 3030
-        y: -300
-      positionAbsolute:
-        x: 3030
-        y: -300
-      height: 54
+      position: &id014
+        x: 3000
+        y: 0
+      positionAbsolute: *id014
+      height: 96
       width: 244
       selected: false
       sourcePosition: right
@@ -1533,13 +1507,11 @@ workflow:
         desc: ''
         selected: false
       id: if_fb
-      position:
-        x: 3330
-        y: -300
-      positionAbsolute:
-        x: 3330
-        y: -300
-      height: 126
+      position: &id015
+        x: 3300
+        y: 0
+      positionAbsolute: *id015
+      height: 124
       width: 244
       selected: false
       sourcePosition: right
@@ -1553,12 +1525,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_fb_msg
-      position:
-        x: 3630
-        y: -160
-      positionAbsolute:
-        x: 3630
-        y: -160
+      position: &id016
+        x: 3600
+        y: 247
+      positionAbsolute: *id016
       height: 105
       width: 244
       selected: false
@@ -1592,13 +1562,11 @@ workflow:
           retry_interval: 1000
         selected: false
       id: http_fb
-      position:
-        x: 3630
-        y: -340
-      positionAbsolute:
-        x: 3630
-        y: -340
-      height: 110
+      position: &id017
+        x: 3600
+        y: 0
+      positionAbsolute: *id017
+      height: 207
       width: 244
       selected: false
       sourcePosition: right
@@ -1646,13 +1614,11 @@ workflow:
             children: null
         selected: false
       id: code_fb_after
-      position:
-        x: 3930
-        y: -340
-      positionAbsolute:
-        x: 3930
-        y: -340
-      height: 54
+      position: &id018
+        x: 3900
+        y: 0
+      positionAbsolute: *id018
+      height: 52
       width: 244
       selected: false
       sourcePosition: right
@@ -1666,12 +1632,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_fb
-      position:
-        x: 4230
-        y: -340
-      positionAbsolute:
-        x: 4230
-        y: -340
+      position: &id019
+        x: 4200
+        y: 0
+      positionAbsolute: *id019
       height: 105
       width: 244
       selected: false
@@ -1962,13 +1926,11 @@ workflow:
             children: null
         selected: false
       id: code_intent
-      position:
-        x: 3030
-        y: 100
-      positionAbsolute:
-        x: 3030
-        y: 100
-      height: 54
+      position: &id020
+        x: 3000
+        y: 136
+      positionAbsolute: *id020
+      height: 112
       width: 244
       selected: false
       sourcePosition: right
@@ -1984,7 +1946,7 @@ workflow:
           conditions:
           - id: sw_intent_submit
             varType: string
-            variable_selector: &id002
+            variable_selector: &id021
             - code_intent
             - action
             comparison_operator: is
@@ -1995,7 +1957,7 @@ workflow:
           conditions:
           - id: sw_intent_edit
             varType: string
-            variable_selector: *id002
+            variable_selector: *id021
             comparison_operator: is
             value: edit
         - id: cancel
@@ -2004,7 +1966,7 @@ workflow:
           conditions:
           - id: sw_intent_cancel
             varType: string
-            variable_selector: *id002
+            variable_selector: *id021
             comparison_operator: is
             value: cancel
         - id: block
@@ -2013,7 +1975,7 @@ workflow:
           conditions:
           - id: sw_intent_block
             varType: string
-            variable_selector: *id002
+            variable_selector: *id021
             comparison_operator: is
             value: block
         - id: revise
@@ -2022,7 +1984,7 @@ workflow:
           conditions:
           - id: sw_intent_revise
             varType: string
-            variable_selector: *id002
+            variable_selector: *id021
             comparison_operator: is
             value: revise
         - id: answer
@@ -2031,19 +1993,17 @@ workflow:
           conditions:
           - id: sw_intent_answer
             varType: string
-            variable_selector: *id002
+            variable_selector: *id021
             comparison_operator: is
             value: answer
         desc: ''
         selected: false
       id: sw_intent
-      position:
-        x: 3330
-        y: 100
-      positionAbsolute:
-        x: 3330
-        y: 100
-      height: 420
+      position: &id022
+        x: 3300
+        y: 164
+      positionAbsolute: *id022
+      height: 436
       width: 244
       selected: false
       sourcePosition: right
@@ -2076,13 +2036,11 @@ workflow:
           retry_interval: 1000
         selected: false
       id: http_write
-      position:
-        x: 3630
-        y: -40
-      positionAbsolute:
-        x: 3630
-        y: -40
-      height: 110
+      position: &id023
+        x: 3600
+        y: 392
+      positionAbsolute: *id023
+      height: 210
       width: 244
       selected: false
       sourcePosition: right
@@ -2143,13 +2101,11 @@ workflow:
             children: null
         selected: false
       id: code_after
-      position:
-        x: 3930
-        y: -40
-      positionAbsolute:
-        x: 3930
-        y: -40
-      height: 54
+      position: &id024
+        x: 3900
+        y: 392
+      positionAbsolute: *id024
+      height: 80
       width: 244
       selected: false
       sourcePosition: right
@@ -2173,13 +2129,11 @@ workflow:
         desc: ''
         selected: false
       id: if_written
-      position:
-        x: 4230
-        y: -40
-      positionAbsolute:
-        x: 4230
-        y: -40
-      height: 126
+      position: &id025
+        x: 4200
+        y: 392
+      positionAbsolute: *id025
+      height: 124
       width: 244
       selected: false
       sourcePosition: right
@@ -2189,7 +2143,7 @@ workflow:
         type: assigner
         title: 清空草稿
         version: '2'
-        items: &id003
+        items: &id031
         - variable_selector:
           - conversation
           - draft_category
@@ -2217,13 +2171,11 @@ workflow:
         desc: ''
         selected: false
       id: assign_clear
-      position:
-        x: 4530
-        y: -100
-      positionAbsolute:
-        x: 4530
-        y: -100
-      height: 86
+      position: &id026
+        x: 4500
+        y: 613
+      positionAbsolute: *id026
+      height: 162
       width: 244
       selected: false
       sourcePosition: right
@@ -2237,12 +2189,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_submitted
-      position:
-        x: 4830
-        y: -100
-      positionAbsolute:
-        x: 4830
-        y: -100
+      position: &id027
+        x: 4800
+        y: 613
+      positionAbsolute: *id027
       height: 105
       width: 244
       selected: false
@@ -2257,12 +2207,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_write_fail
-      position:
-        x: 4530
-        y: 40
-      positionAbsolute:
-        x: 4530
-        y: 40
+      position: &id028
+        x: 4500
+        y: 815
+      positionAbsolute: *id028
       height: 105
       width: 244
       selected: false
@@ -2309,13 +2257,11 @@ workflow:
         desc: ''
         selected: false
       id: assign_edit
-      position:
-        x: 3630
-        y: 120
-      positionAbsolute:
-        x: 3630
-        y: 120
-      height: 86
+      position: &id029
+        x: 3600
+        y: 642
+      positionAbsolute: *id029
+      height: 162
       width: 244
       selected: false
       sourcePosition: right
@@ -2329,12 +2275,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_edit
-      position:
-        x: 3930
-        y: 120
-      positionAbsolute:
-        x: 3930
-        y: 120
+      position: &id030
+        x: 3900
+        y: 642
+      positionAbsolute: *id030
       height: 105
       width: 244
       selected: false
@@ -2345,17 +2289,15 @@ workflow:
         type: assigner
         title: 取消草稿
         version: '2'
-        items: *id003
+        items: *id031
         desc: ''
         selected: false
       id: assign_cancel
-      position:
-        x: 3630
-        y: 240
-      positionAbsolute:
-        x: 3630
-        y: 240
-      height: 86
+      position: &id032
+        x: 3600
+        y: 844
+      positionAbsolute: *id032
+      height: 162
       width: 244
       selected: false
       sourcePosition: right
@@ -2369,12 +2311,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_cancel
-      position:
-        x: 3930
-        y: 240
-      positionAbsolute:
-        x: 3930
-        y: 240
+      position: &id033
+        x: 3900
+        y: 844
+      positionAbsolute: *id033
       height: 105
       width: 244
       selected: false
@@ -2389,12 +2329,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_block
-      position:
-        x: 3630
-        y: 340
-      positionAbsolute:
-        x: 3630
-        y: 340
+      position: &id034
+        x: 3600
+        y: 1046
+      positionAbsolute: *id034
       height: 105
       width: 244
       selected: false
@@ -2432,13 +2370,11 @@ workflow:
         desc: ''
         selected: false
       id: classifier
-      position:
-        x: 3030
-        y: 500
-      positionAbsolute:
-        x: 3030
-        y: 500
-      height: 300
+      position: &id035
+        x: 3600
+        y: 1191
+      positionAbsolute: *id035
+      height: 262
       width: 244
       selected: false
       sourcePosition: right
@@ -2465,13 +2401,11 @@ workflow:
         desc: ''
         selected: false
       id: kr_policy
-      position:
-        x: 3330
-        y: 420
-      positionAbsolute:
-        x: 3330
-        y: 420
-      height: 92
+      position: &id036
+        x: 3900
+        y: 1191
+      positionAbsolute: *id036
+      height: 90
       width: 244
       selected: false
       sourcePosition: right
@@ -2524,13 +2458,11 @@ workflow:
         desc: ''
         selected: false
       id: llm_policy
-      position:
-        x: 3630
-        y: 420
-      positionAbsolute:
-        x: 3630
-        y: 420
-      height: 98
+      position: &id037
+        x: 4200
+        y: 1191
+      positionAbsolute: *id037
+      height: 88
       width: 244
       selected: false
       sourcePosition: right
@@ -2560,13 +2492,11 @@ workflow:
         desc: ''
         selected: false
       id: rem_policy
-      position:
-        x: 3930
-        y: 420
-      positionAbsolute:
-        x: 3930
-        y: 420
-      height: 86
+      position: &id038
+        x: 4500
+        y: 1191
+      positionAbsolute: *id038
+      height: 110
       width: 244
       selected: false
       sourcePosition: right
@@ -2580,12 +2510,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_policy
-      position:
-        x: 4230
-        y: 420
-      positionAbsolute:
-        x: 4230
-        y: 420
+      position: &id039
+        x: 4800
+        y: 1191
+      positionAbsolute: *id039
       height: 105
       width: 244
       selected: false
@@ -2616,13 +2544,11 @@ workflow:
         desc: ''
         selected: false
       id: rem_status
-      position:
-        x: 3330
-        y: 580
-      positionAbsolute:
-        x: 3330
-        y: 580
-      height: 86
+      position: &id040
+        x: 3900
+        y: 1321
+      positionAbsolute: *id040
+      height: 110
       width: 244
       selected: false
       sourcePosition: right
@@ -2636,12 +2562,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_status
-      position:
-        x: 3630
-        y: 580
-      positionAbsolute:
-        x: 3630
-        y: 580
+      position: &id041
+        x: 4200
+        y: 1321
+      positionAbsolute: *id041
       height: 105
       width: 244
       selected: false
@@ -2876,13 +2800,11 @@ workflow:
             children: null
         selected: false
       id: code_pick
-      position:
-        x: 3330
-        y: 740
-      positionAbsolute:
-        x: 3330
-        y: 740
-      height: 54
+      position: &id042
+        x: 3900
+        y: 164
+      positionAbsolute: *id042
+      height: 96
       width: 244
       selected: false
       sourcePosition: right
@@ -2898,7 +2820,7 @@ workflow:
           conditions:
           - id: sw_pick_draft
             varType: string
-            variable_selector: &id004
+            variable_selector: &id043
             - code_pick
             - ok
             comparison_operator: is
@@ -2909,19 +2831,17 @@ workflow:
           conditions:
           - id: sw_pick_ask
             varType: string
-            variable_selector: *id004
+            variable_selector: *id043
             comparison_operator: is
             value: 问
         desc: ''
         selected: false
       id: sw_pick
-      position:
-        x: 3630
-        y: 740
-      positionAbsolute:
-        x: 3630
-        y: 740
-      height: 180
+      position: &id044
+        x: 4200
+        y: 164
+      positionAbsolute: *id044
+      height: 172
       width: 244
       selected: false
       sourcePosition: right
@@ -2959,13 +2879,11 @@ workflow:
         desc: ''
         selected: false
       id: assign_ask
-      position:
-        x: 3930
-        y: 820
-      positionAbsolute:
-        x: 3930
-        y: 820
-      height: 86
+      position: &id045
+        x: 4500
+        y: 292
+      positionAbsolute: *id045
+      height: 136
       width: 244
       selected: false
       sourcePosition: right
@@ -2979,12 +2897,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_ask
-      position:
-        x: 4230
-        y: 820
-      positionAbsolute:
-        x: 4230
-        y: 820
+      position: &id046
+        x: 4800
+        y: 418
+      positionAbsolute: *id046
       height: 105
       width: 244
       selected: false
@@ -2999,12 +2915,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_pick_msg
-      position:
-        x: 3930
-        y: 900
-      positionAbsolute:
-        x: 3930
-        y: 900
+      position: &id047
+        x: 4500
+        y: 468
+      positionAbsolute: *id047
       height: 105
       width: 244
       selected: false
@@ -3055,13 +2969,11 @@ workflow:
         desc: ''
         selected: false
       id: llm_draft
-      position:
-        x: 3930
-        y: 700
-      positionAbsolute:
-        x: 3930
-        y: 700
-      height: 98
+      position: &id048
+        x: 4500
+        y: 164
+      positionAbsolute: *id048
+      height: 88
       width: 244
       selected: false
       sourcePosition: right
@@ -3121,13 +3033,11 @@ workflow:
         desc: ''
         selected: false
       id: assign_draft
-      position:
-        x: 4230
-        y: 700
-      positionAbsolute:
-        x: 4230
-        y: 700
-      height: 86
+      position: &id049
+        x: 4800
+        y: 164
+      positionAbsolute: *id049
+      height: 214
       width: 244
       selected: false
       sourcePosition: right
@@ -3153,13 +3063,11 @@ workflow:
         desc: ''
         selected: false
       id: ans_draft
-      position:
-        x: 4530
-        y: 700
-      positionAbsolute:
-        x: 4530
-        y: 700
-      height: 105
+      position: &id050
+        x: 5100
+        y: 164
+      positionAbsolute: *id050
+      height: 353
       width: 244
       selected: false
       sourcePosition: right
@@ -3204,13 +3112,11 @@ workflow:
         desc: ''
         selected: false
       id: llm_refuse
-      position:
-        x: 3330
-        y: 1060
-      positionAbsolute:
-        x: 3330
-        y: 1060
-      height: 98
+      position: &id051
+        x: 3900
+        y: 1471
+      positionAbsolute: *id051
+      height: 88
       width: 244
       selected: false
       sourcePosition: right
@@ -3240,13 +3146,11 @@ workflow:
         desc: ''
         selected: false
       id: rem_refuse
-      position:
-        x: 3630
-        y: 1060
-      positionAbsolute:
-        x: 3630
-        y: 1060
-      height: 86
+      position: &id052
+        x: 4200
+        y: 1471
+      positionAbsolute: *id052
+      height: 110
       width: 244
       selected: false
       sourcePosition: right
@@ -3260,12 +3164,10 @@ workflow:
         desc: ''
         selected: false
       id: ans_refuse
-      position:
-        x: 3930
-        y: 1060
-      positionAbsolute:
-        x: 3930
-        y: 1060
+      position: &id053
+        x: 4500
+        y: 1471
+      positionAbsolute: *id053
       height: 105
       width: 244
       selected: false

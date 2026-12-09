@@ -151,6 +151,50 @@ def search_body(emp=True):
             '"value": ["{{#code_token.emp_id#}}"]}]}}')
 
 
+# Dify 1.20 画布上实测的节点高度，用于排版时避免重叠（只影响坐标，不影响流程）
+MEASURED_HEIGHT = {
+    "start": 109, "http_token": 168, "code_token": 80, "if_token": 124, "http_emp": 207, "http_req": 207,
+    "http_rec": 191, "code_ctx": 112, "if_found": 124, "if_feedback": 150, "code_fb": 96, "if_fb": 124,
+    "http_fb": 207, "code_fb_after": 52, "code_intent": 112, "sw_intent": 436, "http_write": 210,
+    "code_after": 80, "if_written": 124, "assign_clear": 162, "assign_edit": 162, "assign_cancel": 162,
+    "classifier": 262, "kr_policy": 90, "llm_policy": 88, "rem_policy": 110, "rem_status": 110,
+    "code_pick": 96, "sw_pick": 172, "assign_ask": 136, "llm_draft": 88, "assign_draft": 214,
+    "ans_draft": 353, "llm_refuse": 88, "rem_refuse": 110,
+}
+COL_WIDTH, GAP = 300, 40
+
+
+def auto_layout():
+    """按从开始节点出发的最长路径分列，同一列内按上游位置排序、自上而下堆叠，节点互不重叠。"""
+    parents: dict[str, list[tuple[str, int]]] = {n["id"]: [] for n in nodes}
+    order: dict[str, int] = {}
+    for e in edges:
+        order[e["source"]] = order.get(e["source"], -1) + 1
+        parents[e["target"]].append((e["source"], order[e["source"]]))
+    depth: dict[str, int] = {}
+
+    def d(nid):
+        if nid not in depth:
+            depth[nid] = 1 + max((d(p) for p, _ in parents[nid]), default=-1)
+        return depth[nid]
+
+    for n in nodes:
+        d(n["id"])
+    pos: dict[str, int] = {}
+    height = {n["id"]: MEASURED_HEIGHT.get(n["id"], n["height"]) for n in nodes}
+    for col in range(max(depth.values()) + 1):
+        ids = [n["id"] for n in nodes if depth[n["id"]] == col]
+        key = {i: min(((pos[p], k) for p, k in parents[i] if p in pos), default=(0, 0)) for i in ids}
+        bottom = None
+        for i in sorted(ids, key=lambda i: key[i]):
+            y = key[i][0] if bottom is None else max(key[i][0], bottom + GAP)
+            pos[i], bottom = y, y + height[i]
+    for n in nodes:
+        x, y = depth[n["id"]] * COL_WIDTH, pos[n["id"]]
+        n["position"] = n["positionAbsolute"] = {"x": x, "y": y}
+        n["height"] = height[n["id"]]
+
+
 def build() -> dict:
     X = [30 + 300 * i for i in range(12)]
     # ---- 1. 取 token、校验工号
@@ -329,6 +373,7 @@ def build() -> dict:
                      ("c_refuse", "llm_refuse")]:
         edge("classifier", dst, cls)
 
+    auto_layout()
     return {
         "app": {"description": "新员工问制度、查本人材料进度、起草补交说明并在本人确认后提交。演示数据。",
                 "icon": "📋", "icon_background": "#E0F2FE", "mode": "advanced-chat", "name": APP_NAME,
