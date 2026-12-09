@@ -80,10 +80,10 @@ def main():
              ("D26010", "帮我起草补交说明"), ("D26017", "帮我起草离职证明的说明")]
     for emp, q in cases:
         c = ctxs[emp]
-        p = pick_main(q, c["items"], c["etype"], c["hr"], "", "", "")
+        p = pick_main(q, c["items"], c["etype"], c["hr"], "", "", "", "")
         print(f"  {emp}「{q}」→ ok={p['ok']} 类别={p['category'] or '-'} {p['message']}")
-        if p["ok"] == "是":
-            plan = intent_main("确认提交", emp, p["category"], "我提交的……（测试草稿）", "1", c["items"])
+        if p["ok"] in ("是", "问"):  # “问”：先问实际情况，回答后起草
+            plan = intent_main("确认提交", emp, p["category"], "我提交的……（测试草稿）", "1", c["items"], "")
             b = json.loads(plan["body"])["records"][0]
             print(f"      确认提交 → {plan['op']} 第 {plan['rnd']} 轮 "
                   f"{'record_id=' + b['record_id'] if 'record_id' in b else '新记录'}")

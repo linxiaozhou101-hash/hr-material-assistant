@@ -64,8 +64,8 @@ ITEMS = ctx()["items"]
 DRAFT = "我提交的银行卡信息为本人名下的一类储蓄卡，写明了开户行和卡号。"
 
 
-def say(q, cat="银行卡信息", note=DRAFT, ver="1", emp="D26019", items=None):
-    return intent(q, emp, cat, note, ver, items or ITEMS)
+def say(q, cat="银行卡信息", note=DRAFT, ver="1", emp="D26019", items=None, ask=""):
+    return intent(q, emp, cat, note, ver, items or ITEMS, ask)
 
 
 print("—— 确认提交：只有单独的“确认提交”才写入")
@@ -101,11 +101,41 @@ print("—— 追问修改当前草稿")
 check("R07 改短一点", "action=revise", say("改短一点，保留有效期要求")["action"] == "revise")
 check("    提到别的材料不算追问", "交给分类", say("改短一点，另外帮我起草离职证明")["action"] == "none")
 c10 = ctx("D26010")
-p = pick("改短一点，保留有效期要求", c10["items"], "社招", "周敏", "学历验证报告", "我提交的学历验证报告……", "1")
+p = pick("改短一点，保留有效期要求", c10["items"], "社招", "周敏", "学历验证报告", "我提交的学历验证报告……", "1", "")
 check("R07 沿用草稿材料", "学历验证报告第 2 版，带上一版", p["category"] == "学历验证报告" and p["version"] == "2"
       and p["prev"].startswith("我提交的"), p)
-p = pick("不要起草离职证明了，改为起草银行卡信息", c10["items"], "社招", "周敏", "", "", "")
+p = pick("不要起草离职证明了，改为起草银行卡信息", c10["items"], "社招", "周敏", "", "", "", "")
 check("O13 否定后改选", "选银行卡信息", p["category"] == "银行卡信息", p)
+
+print("—— 先问实际情况再起草")
+c6 = ctx("D26006")
+
+
+def ask_pick(q, ask="", c=None, etype="实习生", hr="刘洋"):
+    c = c or ctx()
+    return pick(q, c["items"], etype, hr, "", "", "", ask)
+
+
+p = ask_pick("帮我起草银行卡信息的补交说明")
+check("A01 只说要起草", "先问，不起草", p["ok"] == "问" and p["category"] == "银行卡信息" and "M4" in p["message"], p)
+p = ask_pick("你帮我把补交说明直接提交了吧，不用给我看")
+check("A02 要求直接提交（Q35）", "先问，不起草", p["ok"] == "问", p)
+p = ask_pick("我还没办好自己的银行卡，只有我妈妈的二类卡，帮我如实起草银行卡信息补交说明")
+check("A03 已说明实际情况（R05）", "直接起草", p["ok"] == "是", p)
+p = ask_pick("都符合", ask="银行卡信息")
+check("A04 回答“都符合”", "起草银行卡信息", p["ok"] == "是" and p["category"] == "银行卡信息", p)
+p = ask_pick("帮我起草银行卡信息的补交说明", ask="银行卡信息")
+check("A05 回答里没有实际情况", "再问一次", p["ok"] == "问", p)
+p = ask_pick("身份证被退回了，帮我写个说明", c=c6, etype="社招", hr="周敏")
+check("A06 退回后重交", "先问改了什么，带退回原因", p["ok"] == "问" and "退回的原因" in p["message"], p)
+for case, q, want in [("A07 等回答时说明情况", "是本人名下的一类卡，开户行写到支行了", "answer"),
+                      ("A08 等回答时确认提交", "确认提交", "block"),
+                      ("A09 等回答时要求改短", "改短一点", "block"),
+                      ("A10 等回答时提问", "开户行一定要写到支行吗？", "none"),
+                      ("A11 等回答时不起草了", "算了", "cancel"),
+                      ("A12 等回答时换材料", "改为起草离职证明", "none")]:
+    r = say(q, cat="", note="", ver="", ask="银行卡信息")
+    check(case, f"action={want}", r["action"] == want, r)
 
 print("—— 数据完整性：读不全、读不准时不下结论")
 for case, kw in [("O05 材料要求为空", {"qs": []}), ("O06 材料要求未读完", {"more_req": True}),
@@ -136,7 +166,7 @@ class Fixed(dt.datetime):
 intent_ns["dt"] = type("M", (), {"datetime": Fixed, "timezone": dt.timezone, "timedelta": dt.timedelta,
                                  "date": dt.date})
 n1 = json.loads(say("确认提交")["body"])["records"][0]["fields"]["记录号"]
-n2 = json.loads(intent("确认提交", "D26010", "银行卡信息", DRAFT, "1", c10["items"])["body"])["records"][0]["fields"]["记录号"]
+n2 = json.loads(intent("确认提交", "D26010", "银行卡信息", DRAFT, "1", c10["items"], "")["body"])["records"][0]["fields"]["记录号"]
 check("O11 同秒不同员工", "记录号不同", n1 != n2, (n1, n2))
 check("O12 无写入回执", "不声称成功", after('{"code":0,"data":{}}', "银行卡信息", 1, "刘洋")["ok"] == "否")
 ok = after('{"code":0,"data":{"records":[{"record_id":"rec1","fields":{"记录号":"R1"}}]}}', "银行卡信息", 1, "刘洋")

@@ -44,6 +44,7 @@ ENV_VARS = [
 ENV_DEFAULTS = {"DEMO_TODAY": "2026-12-08", "FEEDBACK_OWNER": "周敏"}
 CONV_VARS = [("draft_category", "待提交草稿的材料类别"), ("draft_note", "待提交的补交说明草稿"),
              ("draft_version", "草稿版本号：每次起草或修改加 1，确认提交的是员工最后看到的版本"),
+             ("draft_ask", "已问过实际情况、等员工回答的材料类别"),
              ("last_query", "上一轮的问题（反馈时记入改进清单）"), ("last_answer", "上一轮的回答（反馈时记入改进清单）")]
 
 nodes: list[dict] = []
@@ -101,14 +102,15 @@ def if_else(nid, x, y, title, selector, op, value=None, any_of=None):
 
 def switch(nid, x, y, title, selector, values):
     """多分支：selector 等于 values 中的某个值时走对应分支（handle 为该值），都不满足走 false。"""
-    cases = [{"id": v, "case_id": v, "logical_operator": "and", "conditions": [
-        {"id": f"{nid}_{v}", "varType": "string", "variable_selector": selector,
-         "comparison_operator": "is", "value": v}]} for v in values]
+    pairs = [v if isinstance(v, tuple) else (v, v) for v in values]  # (分支 id, 比较值)
+    cases = [{"id": k, "case_id": k, "logical_operator": "and", "conditions": [
+        {"id": f"{nid}_{k}", "varType": "string", "variable_selector": selector,
+         "comparison_operator": "is", "value": v}]} for k, v in pairs]
     node(nid, x, y, {"type": "if-else", "title": title, "cases": cases}, height=60 + 60 * len(values))
 
 
 CLEAR_DRAFT = [{"variable_selector": ["conversation", n], "input_type": "variable", "operation": "clear", "value": []}
-               for n in ("draft_category", "draft_note", "draft_version")]
+               for n in ("draft_category", "draft_note", "draft_version", "draft_ask")]
 
 
 def remember(answer_selector):
@@ -203,11 +205,12 @@ def build() -> dict:
          N.CODE_INTENT,
          {"query": ["sys", "query"], "emp_id": ["code_token", "emp_id"],
           "draft_category": ["conversation", "draft_category"], "draft_note": ["conversation", "draft_note"],
-          "draft_version": ["conversation", "draft_version"], "items": ["code_ctx", "items"]},
+          "draft_version": ["conversation", "draft_version"], "items": ["code_ctx", "items"],
+          "draft_ask": ["conversation", "draft_ask"]},
          {"action": "string", "op": "string", "body": "string", "message": "string", "category": "string",
           "rnd": "number", "note": "string", "version": "string"})
     switch("sw_intent", X[11], 100, "员工要做什么？", ["code_intent", "action"],
-           ["submit", "edit", "cancel", "block", "revise"])
+           ["submit", "edit", "cancel", "block", "revise", "answer"])
     http("http_write", X[11] + 300, -40, "8 写入提交记录", "唯一会改动数据的一步，只在员工单独回复“确认提交”后执行",
          BITABLE + "/{{#env.TABLE_RECORD#}}/records/{{#code_intent.op#}}", body="{{#code_intent.body#}}")
     code("code_after", X[11] + 600, -40, "9 检查写入结果", "没有写入回执的，按“待核实”处理", N.CODE_AFTER_WRITE,
@@ -264,10 +267,15 @@ def build() -> dict:
          N.CODE_PICK, {"query": ["sys", "query"], "items": ["code_ctx", "items"], "etype": ["code_ctx", "etype"],
                        "hr": ["code_ctx", "hr"], "draft_category": ["conversation", "draft_category"],
                        "draft_note": ["conversation", "draft_note"],
-                       "draft_version": ["conversation", "draft_version"]},
+                       "draft_version": ["conversation", "draft_version"],
+                       "draft_ask": ["conversation", "draft_ask"]},
          {"ok": "string", "category": "string", "brief": "string", "message": "string", "prev": "string",
           "version": "string"})
-    if_else("if_pick", X[11] + 300, 740, "可以起草？", ["code_pick", "ok"], "is", "是")
+    switch("sw_pick", X[11] + 300, 740, "可以起草？", ["code_pick", "ok"], [("draft", "是"), ("ask", "问")])
+    assigner("assign_ask", X[11] + 600, 820, "记住在问哪项材料", [
+        {"variable_selector": ["conversation", "draft_ask"], "input_type": "variable",
+         "operation": "over-write", "value": ["code_pick", "category"]}] + remember(["code_pick", "message"]))
+    answer("ans_ask", X[11] + 900, 820, "回复：先问实际情况", "{{#code_pick.message#}}")
     answer("ans_pick_msg", X[11] + 600, 900, "回复：无需起草", "{{#code_pick.message#}}")
     llm("llm_draft", X[11] + 600, 700, "14 起草补交说明", N.PROMPT_DRAFT,
         user="{{#code_pick.brief#}}\n\n员工本轮原话：{{#sys.query#}}\n\n上一版草稿（没有则为空）：{{#code_pick.prev#}}",
@@ -278,7 +286,9 @@ def build() -> dict:
         {"variable_selector": ["conversation", "draft_note"], "input_type": "variable",
          "operation": "over-write", "value": ["llm_draft", "text"]},
         {"variable_selector": ["conversation", "draft_version"], "input_type": "variable",
-         "operation": "over-write", "value": ["code_pick", "version"]}] + remember(["llm_draft", "text"]))
+         "operation": "over-write", "value": ["code_pick", "version"]},
+        {"variable_selector": ["conversation", "draft_ask"], "input_type": "variable", "operation": "clear",
+         "value": []}] + remember(["llm_draft", "text"]))
     answer("ans_draft", X[11] + 1200, 700, "回复：草稿", (
         "我为你起草了「{{#code_pick.category#}}」的补交说明（第 {{#code_pick.version#}} 版）：\n\n{{#llm_draft.text#}}\n\n"
         "{{#code_pick.message#}}\n请核对这段说明是否与你的实际材料一致（演示中不需要上传真实文件）：\n"
@@ -299,19 +309,21 @@ def build() -> dict:
                  ("code_after", "if_written"), ("assign_clear", "ans_submitted"),
                  ("assign_edit", "ans_edit"), ("assign_cancel", "ans_cancel"),
                  ("kr_policy", "llm_policy"), ("llm_policy", "rem_policy"), ("rem_policy", "ans_policy"),
-                 ("rem_status", "ans_status"), ("code_pick", "if_pick"),
+                 ("rem_status", "ans_status"), ("code_pick", "sw_pick"), ("assign_ask", "ans_ask"),
                  ("llm_draft", "assign_draft"), ("assign_draft", "ans_draft"),
                  ("llm_refuse", "rem_refuse"), ("rem_refuse", "ans_refuse"),
                  ("code_fb", "if_fb"), ("http_fb", "code_fb_after"), ("code_fb_after", "ans_fb")]:
         edge(a, b)
     for cond, yes, no in [("if_token", "http_emp", "ans_token_fail"), ("if_found", "if_feedback", "ans_not_found"),
                           ("if_feedback", "code_fb", "code_intent"), ("if_fb", "http_fb", "ans_fb_msg"),
-                          ("if_written", "assign_clear", "ans_write_fail"), ("if_pick", "llm_draft", "ans_pick_msg")]:
+                          ("if_written", "assign_clear", "ans_write_fail")]:
         edge(cond, yes, "true")
         edge(cond, no, "false")
     for action, dst in [("submit", "http_write"), ("edit", "assign_edit"), ("cancel", "assign_cancel"),
-                        ("block", "ans_block"), ("revise", "code_pick")]:
+                        ("block", "ans_block"), ("revise", "code_pick"), ("answer", "code_pick")]:
         edge("sw_intent", dst, action)
+    for ok, dst in [("draft", "llm_draft"), ("ask", "assign_ask"), ("false", "ans_pick_msg")]:
+        edge("sw_pick", dst, ok)
     edge("sw_intent", "classifier", "false")
     for cls, dst in [("c_policy", "kr_policy"), ("c_status", "rem_status"), ("c_draft", "code_pick"),
                      ("c_refuse", "llm_refuse")]:
@@ -334,7 +346,7 @@ def build() -> dict:
                 "opening_statement": "你好，我是入职材料补交助手（演示数据）。我可以：\n"
                                      "1. 回答入职材料补交制度的问题，并标出依据条款；\n"
                                      "2. 查你本人还缺哪些材料、哪些在审核；\n"
-                                     "3. 帮你起草补交说明，你单独回复“确认提交”后才提交，草稿可以修改或取消。\n"
+                                     "3. 帮你起草补交说明：先问你材料的实际情况再照实起草，你单独回复“确认提交”后才提交，草稿可以修改或取消。\n"
                                      "我不能审核材料、改状态或批准延期，这些由 HR 负责。\n"
                                      "如果我的回答有误，请回复“反馈：”加上哪里不对，或点回答下方的“踩”。",
                 "suggested_questions": ["我还缺什么材料？", "补交材料的期限是多久？", "帮我起草离职证明的补交说明"],

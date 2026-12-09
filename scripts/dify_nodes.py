@@ -104,6 +104,19 @@ def detect(query: str) -> list:
         if c not in cats and c not in negated:
             target.append(c)
     return cats + negated
+
+
+# 起草请求里的套话：去掉这些和材料名称后还剩下的，才算员工说了材料的实际情况
+FILLER = re.compile(r"补交说明|说明|补交|提交|帮我|帮忙|麻烦|给我|替我|起草|草稿|重新|一下|一份|一个|一段|材料|谢谢|好的|"
+                    r"可以|能不能|我要|我想|准备|如实|照实|不用|不必|直接|你|请|把|就|再|写|交|吧|了|呢|吗|啊|呀|能|想|要|"
+                    r"看|别|的|被|退回|个|[\s,，。.!！?？、;；:：~～]")
+
+
+def facts_of(query: str) -> str:
+    q = query or ""
+    for k in sorted(list(CATEGORIES) + list(ALIASES), key=len, reverse=True):
+        q = q.replace(k, "")
+    return FILLER.sub("", q)
 '''
 
 # ---------------------------------------------------------------- 节点：解析 token、校验工号
@@ -264,12 +277,16 @@ def main(emp_id: str, emp_body: str, req_body: str, rec_body: str, demo_today: s
 CODE_PICK = COMMON + r'''
 
 def main(query: str, items: str, etype: str, hr: str, draft_category: str, draft_note: str,
-         draft_version: str) -> dict:
+         draft_version: str, draft_ask: str) -> dict:
     rows = {i["category"]: i for i in json.loads(items or "[]")}
     todo = [c for c, i in rows.items() if i["label"] in MISSING]
     cats = detect(query or "")
     has_draft = bool((draft_category or "").strip() and (draft_note or "").strip())
+    ask = (draft_ask or "").strip()
     out = {"ok": "否", "category": "", "brief": "", "message": "", "prev": "", "version": ""}
+    answering = bool(ask) and (not cats or cats[0] == ask)  # 员工在回答“这份材料的实际情况”
+    if answering:
+        cats = [ask]
     if not cats and has_draft:
         cats = [draft_category]  # 追问“改短一点”等，针对当前草稿
     if not cats:
@@ -302,6 +319,16 @@ def main(query: str, items: str, etype: str, hr: str, draft_category: str, draft
     if item["label"] == "已退回待重交":
         lines.append(f"上一轮退回原因：{item['reason'] or '未注明'}；这次是第 {item['round'] + 1} 轮提交")
     same = has_draft and cat == draft_category
+    # 员工没说材料的实际情况时先问，不按要求替员工写成“符合”
+    if not same and len(facts_of(query)) < (1 if answering else 3):
+        msg = [f"起草「{cat}」的补交说明前，先请你说说手上这份材料的实际情况，我会照实写。{note}",
+               f"材料要求（{item['clause']}）：{item['requirement']}"]
+        if item["label"] == "已退回待重交":
+            msg.append(f"上次被退回的原因：{item['reason'] or '未注明'}。这次做了哪些修改？")
+        msg.append("都符合的，可以直接回复“都符合”或简单描述；有不符合或还没办好的，也请如实说明，"
+                   "例如“还没拿到”“有一项不符合”。HR 会按实际材料审核。")
+        msg.append("起草后需要你本人核对，并单独回复“确认提交”才会提交（依据 M4，入职材料补交管理办法 v2.0）。")
+        return {**out, "ok": "问", "category": cat, "message": "\n".join(msg)}
     ver = (int(draft_version) if (draft_version or "").isdigit() else 1) + 1 if same else 1
     return {"ok": "是", "category": cat, "brief": "\n".join(lines), "message": note,
             "prev": draft_note.strip() if same else "", "version": str(ver)}
@@ -327,8 +354,16 @@ def show(cat, ver, note):
             "我不会替你提交，必须由你本人确认（依据 M4，入职材料补交管理办法 v2.0）。")
 
 
-def main(query: str, emp_id: str, draft_category: str, draft_note: str, draft_version: str, items: str) -> dict:
+# 等员工说明实际情况时：带这些的当作提问，交给分类；要求改写的说明还没有草稿
+QUESTION = re.compile(r"？|\?|吗|什么|怎么|为什么|哪|多久|几天|能不能|可不可以")
+REWRITE = re.compile(r"改短|改长|短一点|长一点|简短|精简|简洁|重写|润色|换个说法")
+DROP = re.compile(r"^\s*(算了|不用了|不起草了|不写了|先不写|先不用|不要了)")
+
+
+def main(query: str, emp_id: str, draft_category: str, draft_note: str, draft_version: str, items: str,
+         draft_ask: str) -> dict:
     q = (query or "").strip()
+    ask = (draft_ask or "").strip()
     rows = {i["category"]: i for i in json.loads(items or "[]")}
     cat, note = (draft_category or "").strip(), (draft_note or "").strip()
     has_draft = bool(cat and note)
@@ -355,6 +390,8 @@ def main(query: str, emp_id: str, draft_category: str, draft_note: str, draft_ve
         rest_raw = q[len("确认提交"):]
         rest = rest_raw.strip()
         if POLITE.fullmatch(rest):
+            if not has_draft and ask:
+                return block(f"还没有草稿。请先说说你的{ask}的实际情况，我起草后你再确认提交。")
             return submit(out, block, rows, emp_id, cat, note, has_draft)
         if DOUBT.search(rest):
             why = ("“确认提交”的意思是：你核对过草稿，同意把它作为补交说明提交给 HR。提交后 HR 才会审核（M4）。"
@@ -366,11 +403,23 @@ def main(query: str, emp_id: str, draft_category: str, draft_note: str, draft_ve
         return block("我没有提交。确认时请只回复“确认提交”四个字；想修改说明请回复“修改：”加上改好的说明。")
     if re.match(r"^修改\s*[:：]", q):
         return edit(re.sub(r"^修改\s*[:：]\s*", "", q))
+    if ask and not has_draft and (CANCEL.search(q) or DROP.search(q)):
+        return {**out, "action": "cancel", "note": "", "version": "",
+                "message": f"好的，不起草「{ask}」的补交说明了。需要时可以再让我起草。"}
     if CANCEL.search(q) and (has_draft or "草稿" in q):
         if not has_draft:
             return block("目前没有待提交的草稿，不需要取消。")
         return {**out, "action": "cancel", "note": "", "version": "",
                 "message": f"已取消「{cat}」的草稿（第 {ver} 版），不会提交。需要时可以再让我起草。"}
+    if ask:
+        others = [c for c in detect(q) if c != ask]
+        if QUESTION.search(q) or others:
+            return out  # 提问或换了材料，交给分类
+        if REWRITE.search(q):
+            if has_draft:
+                return {**out, "action": "revise"}
+            return block(f"还没有草稿。请先说说你的{ask}的实际情况，我照实起草后你再让我改。")
+        return {**out, "action": "answer", "category": ask}
     if has_draft and REVISE.search(q) and set(detect(q)) <= {cat}:
         return {**out, "action": "revise"}
     return out
@@ -472,7 +521,7 @@ PROMPT_DRAFT = """你在帮新员工起草入职材料的“补交说明”。�
 要求：
 1. 只写一段话，40–100 字，第一人称。
 2. “系统中的提交状态”只是系统记录，不是员工手上材料的情况，不能据此写“尚未取得”“尚未提交”。员工原话里说了材料的实际情况的，必须照实写。员工说还没有、没办好、没盖章、不是本人名下等，就如实写明缺什么、为什么，不得写成已具备或符合要求。员工没说的情况（如预计补齐时间）不要替他写。
-3. 员工没有说实际情况时，按材料要求写这份文件应包含的内容，例如“我提交的离职证明由上一家单位出具并加盖公章，写明了离职日期”，由员工核对后确认。不要写“已上传”，也不要写“满足要求”“符合要求”这类结论，是否合格由 HR 审核。
+3. 员工只笼统地说“都符合”“都有”时，可以按材料要求逐项写成员工本人的陈述，例如“我提交的离职证明由上一家单位出具并加盖公章，写明了离职日期”。员工没提到的方面不要替他补。不要写“已上传”，也不要写“满足要求”“符合要求”这类结论，是否合格由 HR 审核。
 4. 不要编造具体的学校、日期、证件号、卡号等信息。
 5. 如果是退回后重新提交，开头说明针对退回原因做了什么修改。
 6. 员工要求修改上一版（如改短、补充某一点）时，在上一版基础上按要求改，保留员工要求保留的内容，不要改变上一版陈述的事实。

@@ -95,8 +95,9 @@ def main():
         sys.exit(f"{emp} 已有 {cat} 记录，可能是上次测试没清理干净，请先在飞书中检查。")
     created: list[str] = []
     try:
-        print(f"\n【1】员工 {emp} 让助手起草说明，然后确认提交")
-        out = chat(emp, [f"帮我起草{cat}的补交说明", "确认提交"])
+        print(f"\n【1】员工 {emp} 让助手起草说明：助手先问实际情况，员工回答后起草，再确认提交")
+        out = chat(emp, [f"帮我起草{cat}的补交说明", "是我本人名下的一类储蓄卡，卡号和开户行都写了，开户行到支行", "确认提交"])
+        check("先请你说说手上这份材料的实际情况" in out, "起草前先问员工材料的实际情况")
         check("已提交：银行卡信息（第 1 轮" in out and "运行出错" not in out, "员工收到“已提交”回复")
         rows = fe.records(emp, cat)
         created = [r["record_id"] for r in rows]
@@ -112,7 +113,7 @@ def main():
         check(rules_ok(fe.records(emp, cat)), "已退回：符合质量规则")
 
         print("\n【3】员工查询进度，看到退回原因；重新起草并确认提交")
-        out = chat(emp, ["我还缺什么材料？", f"帮我重新起草{cat}的补交说明", "确认提交"])
+        out = chat(emp, ["我还缺什么材料？", f"帮我重新起草{cat}的补交说明", "卡号重新核对过，和开户行信息一致了", "确认提交"])
         check("信息不一致" in out, "进度回复中包含退回原因")
         check("已提交：银行卡信息（第 2 轮" in out and "运行出错" not in out, "员工收到第 2 轮“已提交”回复")
         rows = fe.records(emp, cat)
@@ -142,7 +143,7 @@ def main():
     orig = fe.records(emp2, cat2)
     print(f"\n【7】{emp2} 的{cat2}“已上传未提交”：起草并确认提交")
     try:
-        out = chat(emp2, [f"帮我起草{cat2}的补交说明", "确认提交"])
+        out = chat(emp2, [f"帮我起草{cat2}的补交说明", "都符合", "确认提交"])
         check("已提交：证件照（第 1 轮" in out and "运行出错" not in out, "员工收到“已提交”回复")
         rows = fe.records(emp2, cat2)
         check(len(rows) == 1 and rows[0]["状态"] == "已提交" and rows[0]["record_id"] == orig[0]["record_id"],
