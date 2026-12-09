@@ -418,7 +418,7 @@ def _str(dumper, s):
 Dumper.add_representer(str, _str)
 
 
-# 备选模型（第 3 周对比用）：整个应用（分类、问答、起草、拒绝）都换成这个模型
+# 备选模型（模型对比用）：整个应用（分类、问答、起草、拒绝）都换成这个模型
 ALT_LLM = {"provider": "langgenius/tongyi/tongyi", "name": "qwen3.7-plus", "mode": "chat"}
 ALT_APP_NAME = APP_NAME + "（备选模型）"
 
@@ -435,7 +435,7 @@ def render(env_values: dict | None = None, alt: bool = False) -> str:
         LLM = saved
     if alt:
         dsl["app"]["name"] = ALT_APP_NAME
-        dsl["app"]["description"] = f"与主应用相同，只把模型换成 {ALT_LLM['name']}，用于第 3 周模型对比。演示数据。"
+        dsl["app"]["description"] = f"与主应用相同，只把模型换成 {ALT_LLM['name']}，用于模型对比。演示数据。"
     for v in dsl["workflow"]["environment_variables"]:
         if env_values and env_values.get(v["name"]):
             v["value"] = env_values[v["name"]]

@@ -66,7 +66,7 @@ def run_in_container(payload: dict, quiet: bool = False) -> tuple[int, str]:
 
 
 def main():
-    alt = "--alt" in sys.argv  # 备选模型版本（第 3 周模型对比）
+    alt = "--alt" in sys.argv  # 备选模型版本（模型对比）
     payload = {"app_name": build_chatflow.ALT_APP_NAME if alt else build_chatflow.APP_NAME}
     if "--run-only" in sys.argv:
         i = sys.argv.index("--run-only")
